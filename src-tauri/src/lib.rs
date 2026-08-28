@@ -2,34 +2,30 @@ mod ergonomic;
 
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
+use tauri_plugin_store::StoreExt;
+
+/// The store file name and settings key must match what the frontend uses
+/// (see src/config.ts: storage.path and storage.key).
+const STORE_FILE: &str = "settings.json";
+const SETTINGS_KEY: &str = "settings";
 
 #[tauri::command]
 fn test(name: &str) -> String {
     format!("Test, {}! Interop with Rust works!", name)
 }
 
-/// Read `settings.json` from the app data directory and return whether
-/// `launchMinimized` is set to `true`.  Any error (file missing, parse
-/// failure, key absent) is treated as `false` so the default behaviour is
-/// always to show the window.
+/// Check whether `launchMinimized` is set to `true` in the persisted store.
+/// Any error (file missing, key absent, wrong type) returns `false` so the
+/// default behaviour is always to show the window.
 #[cfg(target_os = "macos")]
 fn should_launch_minimized(app: &tauri::App) -> bool {
-    let store_path = app
-        .path()
-        .app_data_dir()
-        .map(|p| p.join("settings.json"))
-        .unwrap_or_default();
-
-    let Ok(content) = std::fs::read_to_string(&store_path) else {
+    let Ok(store) = app.store(STORE_FILE) else {
         return false;
     };
 
-    let Ok(json) = serde_json::from_str::<serde_json::Value>(&content) else {
-        return false;
-    };
-
-    json.get("settings")
-        .and_then(|s| s.get("launchMinimized"))
+    store
+        .get(SETTINGS_KEY)
+        .and_then(|s| s.get("launchMinimized").cloned())
         .and_then(|v| v.as_bool())
         .unwrap_or(false)
 }
