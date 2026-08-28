@@ -1,5 +1,6 @@
 mod ergonomic;
 
+use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
 
 #[tauri::command]
