@@ -28,6 +28,7 @@ import {
   ModalActions
 } from "../components/modal";
 import { NormalButton } from "../components/buttons";
+import { platform } from "@tauri-apps/plugin-os";
 
 /*
  * Styles
@@ -53,6 +54,7 @@ type SettingsFormData = {
   };
   autostart: boolean;
   ergonomicMode: boolean;
+  launchMinimized: boolean;
 };
 
 const createSettingsSchema = (
@@ -60,7 +62,8 @@ const createSettingsSchema = (
   t: TFunction,
   rewritesCommandWords: string[],
   allowedProviders: string[],
-  ergonomicModeHint: string
+  ergonomicModeHint: string,
+  showLaunchMinimized: boolean
 ): JSONSchemaType<SettingsFormData> => ({
   type: "object",
   properties: {
@@ -144,7 +147,22 @@ const createSettingsSchema = (
       uniforms: {
         hint: ergonomicModeHint
       }
-    }
+    },
+    ...(showLaunchMinimized
+      ? {
+          launchMinimized: {
+            type: "boolean" as const,
+            title: t(
+              translationKeys.screens.settings.form.launchMinimized.title
+            ),
+            uniforms: {
+              hint: t(
+                translationKeys.screens.settings.form.launchMinimized.hint
+              )
+            }
+          }
+        }
+      : {})
   },
   required: ["rewriteShortcut", "defaultCommand", "model"],
   additionalProperties: false
@@ -186,6 +204,9 @@ export function Settings() {
   const [hasErgonomicPermissions, setHasErgonomicPermissions] = useState(false);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
 
+  // Platform state
+  const [isMacos, setIsMacos] = useState(false);
+
   // Load ergonomic capabilities and permissions on mount
   useEffect(() => {
     async function loadErgonomicState() {
@@ -202,7 +223,12 @@ export function Settings() {
       }
     }
 
+    async function loadPlatform() {
+      setIsMacos((await platform()) === "macos");
+    }
+
     loadErgonomicState();
+    loadPlatform();
   }, []);
 
   useEffect(() => {
@@ -216,7 +242,8 @@ export function Settings() {
           apiKey: loadedSettings.model.apiKey
         },
         autostart: loadedSettings.autostart,
-        ergonomicMode: loadedSettings.ergonomicMode
+        ergonomicMode: loadedSettings.ergonomicMode,
+        launchMinimized: loadedSettings.launchMinimized ?? false
       });
     }
 
@@ -239,9 +266,10 @@ export function Settings() {
           formModel?.defaultCommand ?? ""
         ],
         Object.keys(providerModels),
-        t(translationKeys.screens.settings.form.ergonomicMode.hint)
+        t(translationKeys.screens.settings.form.ergonomicMode.hint),
+        isMacos
       ),
-    [selectedProvider, t, loadedSettings]
+    [selectedProvider, t, loadedSettings, isMacos]
   );
 
   const bridge = useMemo(
@@ -394,6 +422,12 @@ export function Settings() {
           {showErgonomicToggle && (
             <FormRow>
               <AutoField name="ergonomicMode" component={SwitchField} />
+            </FormRow>
+          )}
+
+          {isMacos && (
+            <FormRow>
+              <AutoField name="launchMinimized" component={SwitchField} />
             </FormRow>
           )}
         </AutoForm>
