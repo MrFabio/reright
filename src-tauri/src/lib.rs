@@ -7,9 +7,45 @@ fn test(name: &str) -> String {
     format!("Test, {}! Interop with Rust works!", name)
 }
 
+/// Read `settings.json` from the app data directory and return whether
+/// `launchMinimized` is set to `true`.  Any error (file missing, parse
+/// failure, key absent) is treated as `false` so the default behaviour is
+/// always to show the window.
+#[cfg(target_os = "macos")]
+fn should_launch_minimized(app: &tauri::App) -> bool {
+    let store_path = app
+        .path()
+        .app_data_dir()
+        .map(|p| p.join("settings.json"))
+        .unwrap_or_default();
+
+    let Ok(content) = std::fs::read_to_string(&store_path) else {
+        return false;
+    };
+
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(&content) else {
+        return false;
+    };
+
+    json.get("settings")
+        .and_then(|s| s.get("launchMinimized"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            #[cfg(target_os = "macos")]
+            if should_launch_minimized(app) {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
+
+            Ok(())
+        })
         .plugin(
             tauri_plugin_log::Builder::new()
                 .targets([

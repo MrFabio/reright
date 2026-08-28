@@ -27,15 +27,11 @@ export class WindowUiHelper {
 
   async initializeWindow(t: (key: string) => string, launchMinimized = false) {
     this.t = t;
+    void launchMinimized; // handled in Rust setup before window renders
     this.tray = await TrayIcon.new({
       icon: await resolveResource(trayIconResource),
       menuOnLeftClick: true
     });
-
-    if (launchMinimized && platform() === "macos") {
-      getCurrentWindow().hide();
-      setDockVisibility(false);
-    }
 
     getCurrentWindow().onCloseRequested((event) => {
       getCurrentWindow().hide();
