@@ -62,8 +62,7 @@ const createSettingsSchema = (
   t: TFunction,
   rewritesCommandWords: string[],
   allowedProviders: string[],
-  ergonomicModeHint: string,
-  showLaunchMinimized: boolean
+  ergonomicModeHint: string
 ): JSONSchemaType<SettingsFormData> => ({
   type: "object",
   properties: {
@@ -148,21 +147,13 @@ const createSettingsSchema = (
         hint: ergonomicModeHint
       }
     },
-    ...(showLaunchMinimized
-      ? {
-          launchMinimized: {
-            type: "boolean" as const,
-            title: t(
-              translationKeys.screens.settings.form.launchMinimized.title
-            ),
-            uniforms: {
-              hint: t(
-                translationKeys.screens.settings.form.launchMinimized.hint
-              )
-            }
-          }
-        }
-      : {})
+    launchMinimized: {
+      type: "boolean",
+      title: t(translationKeys.screens.settings.form.launchMinimized.title),
+      uniforms: {
+        hint: t(translationKeys.screens.settings.form.launchMinimized.hint)
+      }
+    }
   },
   required: ["rewriteShortcut", "defaultCommand", "model"],
   additionalProperties: false
@@ -266,10 +257,9 @@ export function Settings() {
           formModel?.defaultCommand ?? ""
         ],
         Object.keys(providerModels),
-        t(translationKeys.screens.settings.form.ergonomicMode.hint),
-        isMacos
+        t(translationKeys.screens.settings.form.ergonomicMode.hint)
       ),
-    [selectedProvider, t, loadedSettings, isMacos]
+    [selectedProvider, t, loadedSettings]
   );
 
   const bridge = useMemo(
